@@ -1,4 +1,4 @@
-// Glyph plugin API (0.28.0). Mirrors what the host passes to `activate(ctx)`.
+// Glyph plugin API (0.30.0). Mirrors what the host passes to `activate(ctx)`.
 // Imported as `import type { PluginModule } from "glyph"`; type-only, so the
 // bundler drops it (there is no runtime "glyph" package).
 //
@@ -14,10 +14,10 @@
 // this ctx: commands, ui.addStyles, ui.addColorScheme, exporters, documents,
 // workspace, assets, spellcheck, settings, notify, and registerTranslations.
 // The markdown APIs, DOM mounts (addStatusBarItem/addSidebarPanel/
-// addSettingsPanel/addWorkspaceSettingsPanel/openOverlay),
+// addSettingsPanel/addWorkspaceSettingsPanel/openOverlay/registerTabView),
 // documents.getRenderedHtml, reading translations (i18n), the app state APIs
-// (ui.filterFileTree, the active document, workspace.getRoot/onChange, vault,
-// navigation), workspace writes and settings (workspace.createFile/
+// (ui.filterFileTree/openTab/onThemeChange, the active document,
+// workspace.getRoot/onChange, vault, navigation), workspace writes and settings (workspace.createFile/
 // getSettings/setSettings), and spell-check engines (spellcheck.registerEngine)
 // are main-context only; declaring "sandbox": false
 // unlocks them but requires the user to accept a separate full-access warning.
@@ -60,6 +60,17 @@ declare module "glyph" {
     shortcut?: string;
     /** 0.26.0: offer the command only while a folder workspace is open. */
     when?: "workspace";
+    /**
+     * 0.30.0: SVG markup shown beside the title in the palette and on the action
+     * bar. Drawn as a mask in the text color, so only its shape counts.
+     */
+    icon?: string;
+    /**
+     * 0.30.0: also show the command as a button on the action bar, beside the
+     * tabs. It needs an `icon`; without one it gets no button and the command
+     * stays.
+     */
+    actionBar?: boolean;
   }
 
   export interface MountContribution {
@@ -93,6 +104,22 @@ declare module "glyph" {
      * mounts carries `data-collapsed`, for a stylesheet to key on.
      */
     mountHeading?: MountContribution["mount"];
+  }
+
+  /**
+   * 0.30.0: a view that opens in a tab of its own, beside the document tabs. The
+   * tab belongs to the open workspace: it is restored with the workspace's
+   * session, joins back and forward history, and closes with the workspace or
+   * when the view is removed. Closing the window does not wait for its cleanup,
+   * so a view saves what it edits as it goes.
+   */
+  export interface TabViewContribution extends MountContribution {
+    /** The tab's label, read whenever the tab bar draws. */
+    title: () => string;
+    /** SVG markup for the tab's icon; see {@link CommandContribution.icon}. */
+    icon?: string;
+    /** Run by View > Zoom In, Zoom Out, and Actual Size while the tab is in front. */
+    zoom?: { in: () => void; out: () => void; reset: () => void };
   }
 
   /** 0.26.0: a list of workspace files shown in place of the file tree. */
@@ -380,6 +407,24 @@ declare module "glyph" {
        * Escape closes it and runs its cleanups, as does the returned disposer.
        */
       openOverlay(overlay: OverlayContribution): Disposer;
+      /**
+       * 0.30.0: register a view that opens in a tab; see
+       * {@link TabViewContribution}. Throws without an id, a title function, and
+       * a mount function, or for an icon that is not a string.
+       */
+      registerTabView(view: TabViewContribution): Disposer;
+      /**
+       * 0.30.0: open the tab of a view this plugin registered, or switch to it.
+       * Throws for a view it has not registered, and does nothing while no
+       * workspace is open.
+       */
+      openTab(viewId: string): void;
+      /**
+       * 0.30.0: run `listener` after the app's colors change: light or dark, the
+       * picked color scheme, or a plugin stylesheet. For a view that draws with
+       * the CSS variables' values, such as a canvas; CSS follows by itself.
+       */
+      onThemeChange(listener: () => void): Disposer;
     };
     readonly markdown: {
       registerRemarkPlugin(plugin: MarkdownPlugin): Disposer;
