@@ -283,7 +283,7 @@ declare module "glyph" {
    * open in the viewer and render as one fenced `language` block, so pair it
    * with a fenced renderer for that language. The language is letters, digits,
    * `-`, and `_`; the extensions letters and digits; and types Glyph opens
-   * itself (markdown, notebooks, canvases, images, media) are refused.
+   * itself (markdown, canvases, images, media) are refused.
    */
   export interface FileTypeContribution {
     /** Extensions without the dot, e.g. ["d2"]. */
