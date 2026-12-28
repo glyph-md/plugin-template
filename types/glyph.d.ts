@@ -250,7 +250,8 @@ declare module "glyph" {
      * Commit what the user is typing when its field loses focus, which the app
      * sees to before it saves, exports or closes the tab or changes its mode, and
      * in a cleanup, the last moment a commit is taken. Undo keys pressed in a
-     * text field are left to that field.
+     * text field are left to that field. The view clips what it draws, a
+     * `position: fixed` element included.
      */
     editable?: boolean;
     /** How an `editable` view is exported; without it, it is not. */
